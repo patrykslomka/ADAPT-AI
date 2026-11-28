@@ -187,6 +187,35 @@ def _mean_diff_ci(diffs: list[float], conf: float = 0.95) -> tuple[float, float]
     return (m - margin, m + margin)
 
 
+def bootstrap_mean_diff_ci(diffs: list[float], n_boot: int = 10_000,
+                           conf: float = 0.95, seed: int = 42) -> tuple[float, float]:
+    """Percentile bootstrap CI for the mean of paired differences (Table V).
+
+    Resamples the paired differences with replacement ``n_boot`` times; a fixed
+    seed keeps the published interval reproducible.
+    """
+    import numpy as np
+
+    d = np.asarray([x for x in diffs if x is not None], dtype=float)
+    if d.size < 2:
+        return (0.0, 0.0)
+    rng = np.random.default_rng(seed)
+    means = d[rng.integers(0, d.size, size=(n_boot, d.size))].mean(axis=1)
+    alpha = (1 - conf) / 2 * 100
+    lo, hi = np.percentile(means, [alpha, 100 - alpha])
+    return (float(lo), float(hi))
+
+
+def paired_diffs(cell: "Cell", metric: str = "overall_score") -> list[float]:
+    """ADAPT-AI minus baseline, per question, skipping unscored pairs."""
+    out = []
+    for r in cell.records:
+        a, b = r["adapt_ai"].get(metric), r["baseline"].get(metric)
+        if a is not None and b is not None:
+            out.append(a - b)
+    return out
+
+
 def _paired_delta(records: list[dict], metric: str) -> dict:
     """Paired adapt-vs-baseline summary for an arbitrary metric on a record subset."""
     pairs = [

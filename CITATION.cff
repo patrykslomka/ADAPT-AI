@@ -13,3 +13,15 @@ keywords:
   - model context protocol
   - regulated domains
   - LLMOps
+preferred-citation:
+  type: article
+  title: "When Does Multi-Agent Scaffolding Help Safety-Critical Reliability in Regulated Domains?"
+  authors:
+    - family-names: Słomka
+      given-names: Patryk
+    - family-names: Tamburri
+      given-names: Damian Andrew
+    - family-names: Tonnarelli
+      given-names: Marco
+  year: 2026
+  status: submitted

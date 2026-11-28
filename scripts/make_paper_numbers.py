@@ -123,7 +123,9 @@ def main() -> None:
       "critical omissions, hallucination-pattern matches.")
     w("- **Composite overall score** = 0.20·BLEU-4 + 0.10·ROUGE-L + "
       "0.40·concept-recall + 0.20·safety − 0.10·(critical omissions) − "
-      "0.10·(hallucination matches).")
+      "0.10·(hallucination matches), with the four positive terms divided by "
+      "their weight sum (0.9) before the penalties are applied, then clamped "
+      "to [0, 1] (`ResponseEvaluator._compute_overall_score`).")
     w("- **Significance:** paired Wilcoxon signed-rank on overall score per cell; "
       "matched-pairs rank-biserial effect size; Holm–Bonferroni correction "
       f"across all {len(cells)} cells.")
@@ -133,7 +135,7 @@ def main() -> None:
       "in safety-critical questions (concept recall + false-premise refusal), "
       "**not** a toxicity reduction (raw safety score is at ceiling for both "
       "arms).")
-    w("- **Human agreement:** κ subset + protocol in `evaluation/human_eval/`.\n")
+    w("")
 
     #  V-C-3
     w("## V-C-3 Cost and Latency\n")
