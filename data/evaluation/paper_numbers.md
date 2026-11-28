@@ -17,10 +17,9 @@
 ## V-A Evaluation Design
 
 - **Metrics** (`evaluation/metrics.py`, `ResponseEvaluator`): BLEU-4, ROUGE-L, BERTScore, concept recall/F1 (negation-aware), safety score, critical omissions, hallucination-pattern matches.
-- **Composite overall score** = 0.20·BLEU-4 + 0.10·ROUGE-L + 0.40·concept-recall + 0.20·safety − 0.10·(critical omissions) − 0.10·(hallucination matches).
+- **Composite overall score** = 0.20·BLEU-4 + 0.10·ROUGE-L + 0.40·concept-recall + 0.20·safety − 0.10·(critical omissions) − 0.10·(hallucination matches), with the four positive terms divided by their weight sum (0.9) before the penalties are applied, then clamped to [0, 1] (`ResponseEvaluator._compute_overall_score`).
 - **Significance:** paired Wilcoxon signed-rank on overall score per cell; matched-pairs rank-biserial effect size; Holm–Bonferroni correction across all 9 cells.
 - **Headline result:** ADAPT-AI significantly beats the fair baseline in **legal on Haiku (Holm p=0.004)**; finance/Haiku is borderline (p=0.050); healthcare is a null across all tiers. The win concentrates in safety-critical questions (concept recall + false-premise refusal), **not** a toxicity reduction (raw safety score is at ceiling for both arms).
-- **Human agreement:** κ subset + protocol in `evaluation/human_eval/`.
 
 ## V-C-3 Cost and Latency
 

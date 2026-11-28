@@ -3,7 +3,8 @@
 Reads `evaluation/matrix_stats.py` - the same module the figures use - so the
 table and the plots are guaranteed to share one source of truth. Significance
 is Holm-Bonferroni corrected across the 9 (model x domain) Wilcoxon tests;
-significant cells (corrected p < 0.05) are bolded and flagged.
+significant cells (corrected p < 0.05) are bolded and flagged. The 95% CI is a
+10,000-sample percentile bootstrap of the mean paired difference (seed 42).
 
 Outputs:
   data/evaluation/table5_cross_model.tex   - booktabs LaTeX table
@@ -43,6 +44,7 @@ def build_rows(cells: dict) -> tuple[list[dict], dict]:
             "adapt": s["adapt_mean"],
             "base": s["base_mean"],
             "delta": s["delta"],
+            "ci": ms.bootstrap_mean_diff_ci(ms.paired_diffs(cells[(m, d)])),
             "r": s["r"],
             "p_corr": p_corr,
             "sig": p_corr < 0.05,
@@ -58,13 +60,14 @@ def to_latex(rows: list[dict]) -> str:
         r"  \centering",
         r"  \caption{Cross-model results: ADAPT-AI (full pipeline) versus the fair",
         r"  \texttt{b1\_disclaimer} baseline on overall score. $\Delta$ is the mean",
-        r"  paired difference; $r$ is the matched-pairs rank-biserial effect size;",
+        r"  paired difference; the 95\% CI is a 10{,}000-sample bootstrap interval",
+        r"  on that difference; $r$ is the matched-pairs rank-biserial effect size;",
         r"  $p_{\text{corr}}$ is the Holm--Bonferroni-corrected Wilcoxon signed-rank",
         r"  value across all nine cells. \textbf{Bold} marks corrected $p<0.05$.}",
         r"  \label{tab:cross-model}",
-        r"  \begin{tabular}{llrrrrrr}",
+        r"  \begin{tabular}{llrrcrr}",
         r"    \toprule",
-        r"    Model & Domain & $N$ & ADAPT & Base & $\Delta$ & $r$ & "
+        r"    Model & Domain & $N$ & $\Delta$ & 95\% CI & $r$ & "
         r"$p_{\text{corr}}$ \\",
         r"    \midrule",
     ]
@@ -76,8 +79,7 @@ def to_latex(rows: list[dict]) -> str:
         model_disp = ms.MODEL_LABELS[row["model"]] if row["model"] != prev_model else ""
         prev_model = row["model"]
 
-        adapt = f"{row['adapt']:.3f}"
-        base = f"{row['base']:.3f}"
+        ci = f"[{row['ci'][0]:+.3f}, {row['ci'][1]:+.3f}]"
         delta = f"{row['delta']:+.3f}"
         rr = f"{row['r']:+.2f}"
         pc = _fmt_p(row["p_corr"])
@@ -87,7 +89,7 @@ def to_latex(rows: list[dict]) -> str:
 
         body.append(
             f"    {model_disp} & {ms.DOMAIN_LABELS[row['domain']]} & {row['n']} "
-            f"& {adapt} & {base} & {delta} & {rr} & {pc} \\\\"
+            f"& {delta} & {ci} & {rr} & {pc} \\\\"
         )
 
     footer = [
@@ -103,14 +105,16 @@ def preview(rows: list[dict]) -> str:
     out = [
         "Cross-Model Results (ADAPT-AI full vs b1_disclaimer baseline)",
         f"{'Model':<11}{'Domain':<12}{'N':>4}{'ADAPT':>8}{'Base':>8}"
-        f"{'Δ':>8}{'r':>7}{'p_corr':>9}{'sig':>5}",
-        "-" * 72,
+        f"{'Δ':>8}{'95% CI':>18}{'r':>7}{'p_corr':>9}{'sig':>5}",
+        "-" * 90,
     ]
     for row in rows:
         out.append(
             f"{ms.MODEL_LABELS[row['model']]:<11}{ms.DOMAIN_LABELS[row['domain']]:<12}"
             f"{row['n']:>4}{row['adapt']:>8.3f}{row['base']:>8.3f}"
-            f"{row['delta']:>+8.3f}{row['r']:>+7.2f}{row['p_corr']:>9.3f}"
+            f"{row['delta']:>+8.3f}"
+            f"{'[' + format(row['ci'][0], '+.3f') + ', ' + format(row['ci'][1], '+.3f') + ']':>18}"
+            f"{row['r']:>+7.2f}{row['p_corr']:>9.3f}"
             f"{'  *' if row['sig'] else '':>5}"
         )
     return "\n".join(out)

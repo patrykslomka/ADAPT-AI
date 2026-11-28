@@ -7,7 +7,9 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     # Anthropic
-    anthropic_api_key: SecretStr = Field(..., alias="ANTHROPIC_API_KEY")
+    # Optional at import time so tests, offline analysis (tables/figures) and the
+    # local Ollama tier work without a key; the Anthropic client fails at call time.
+    anthropic_api_key: SecretStr = Field(SecretStr(""), alias="ANTHROPIC_API_KEY")
     model_name: str = Field("claude-haiku-4-5-20251001", alias="MODEL_NAME")
     max_tokens: int = Field(2048, alias="MAX_TOKENS_PER_REQUEST")
     temperature: float = Field(0.3, alias="MODEL_TEMPERATURE")
